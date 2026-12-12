@@ -29,7 +29,9 @@ function TabLayout() {
       <nav className="bottom-nav">
         {TABS.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end replace={to !== "/series"}>
-            <Icon size={24} />
+            <span className="nav-icon">
+              <Icon size={22} />
+            </span>
             {label}
           </NavLink>
         ))}

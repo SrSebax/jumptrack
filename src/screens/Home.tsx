@@ -1,6 +1,7 @@
-import { Check, ChevronRight, CloudOff, Flame, Gem, Heart, ListOrdered, Moon, Play, Settings } from 'lucide-react'
+import { CalendarRange, Check, ChevronRight, CloudOff, Flame, Gem, Heart, ListOrdered, Moon, Play, Settings, Trophy, Zap } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
+import { ProgressRing } from '../components/ProgressRing'
 import { signInWithGoogle, useCloud } from '../lib/cloud'
 import { fromEpochDay, weekStart } from '../lib/dates'
 import { formatDate, formatNumber, pluralDays } from '../lib/format'
@@ -26,7 +27,7 @@ export function Home() {
     <main className="screen home">
       <header className="home-header">
         <div>
-          <p className="muted">{formatDate(fromEpochDay(stats.today), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="eyebrow">{formatDate(fromEpochDay(stats.today), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1>{firstName ? `¡A saltar, ${firstName}!` : '¡A saltar!'}</h1>
         </div>
         {user ? (
@@ -92,32 +93,52 @@ export function Home() {
       </section>
 
       <section className="card today-card">
-        <div className="today-head">
-          <span className="label">Saltos de hoy</span>
-          <span className="muted">Meta {formatNumber(dailyGoal)}</span>
-        </div>
-        <div className="today-jumps">{formatNumber(stats.todayJumps)}</div>
-        <div className="progress lime" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
-          <div style={{ width: `${progress * 100}%` }} />
+        <div className="today-main">
+          <div className="today-text">
+            <span className="eyebrow">Saltos de hoy</span>
+            <div className="today-jumps">{formatNumber(stats.todayJumps)}</div>
+            <span className={progress >= 1 ? 'goal-done' : 'muted'}>
+              {progress >= 1 ? '¡Meta cumplida!' : `de ${formatNumber(dailyGoal)} · faltan ${formatNumber(dailyGoal - stats.todayJumps)}`}
+            </span>
+          </div>
+          <ProgressRing value={progress}>
+            {progress >= 1 ? <Trophy size={30} /> : <strong>{Math.floor(progress * 100)}%</strong>}
+          </ProgressRing>
         </div>
         <div className="row">
           <div className="tile">
-            <span className="muted">Esta semana</span>
+            <span className="tile-label">
+              <CalendarRange size={16} /> Esta semana
+            </span>
             <strong>{formatNumber(stats.weekJumps)}</strong>
           </div>
           <div className="tile">
-            <span className="muted">Récord en 1 min</span>
+            <span className="tile-label">
+              <Zap size={16} /> Mejor minuto
+            </span>
             <strong>{formatNumber(stats.bestMinute)}</strong>
           </div>
         </div>
       </section>
 
       <div className="row start-buttons">
-        <button className="btn btn-primary btn-lg" onClick={() => navigate(`/training?${configToSearch(FREE_MODE)}`)}>
-          <Play size={20} fill="currentColor" /> Libre
+        <button className="start-btn primary" onClick={() => navigate(`/training?${configToSearch(FREE_MODE)}`)}>
+          <span className="start-icon">
+            <Play size={20} fill="currentColor" />
+          </span>
+          <span>
+            <strong>Libre</strong>
+            <small>Sin metas</small>
+          </span>
         </button>
-        <button className="btn btn-secondary btn-lg" onClick={() => navigate('/series')}>
-          <ListOrdered size={22} /> Series
+        <button className="start-btn" onClick={() => navigate('/series')}>
+          <span className="start-icon">
+            <ListOrdered size={20} />
+          </span>
+          <span>
+            <strong>Series</strong>
+            <small>Con plan</small>
+          </span>
         </button>
       </div>
     </main>

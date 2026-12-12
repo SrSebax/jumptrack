@@ -18,7 +18,7 @@ export function Rewards() {
   return (
     <main className="screen rewards">
       <header className="top-bar">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Volver">
+        <button className="icon-btn outlined" onClick={() => navigate(-1)} aria-label="Volver">
           <ArrowLeft />
         </button>
         <h2>Puntos y vidas</h2>

@@ -1,4 +1,4 @@
-import { Pause, Play, SkipForward, Square } from 'lucide-react'
+import { CalendarCheck, Gauge, Pause, Play, SkipForward, Square, Timer } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -68,14 +68,17 @@ export function Training() {
 
       <div className="training-stats">
         <div className="tile center">
+          <Timer size={16} className="tile-icon" />
           <strong>{formatClock(s.activeMs)}</strong>
           <span className="muted">Cronómetro</span>
         </div>
         <div className="tile center">
+          <Gauge size={16} className="tile-icon" />
           <strong>{jumpsPerMinute(s.totalJumps, s.activeMs)}</strong>
           <span className="muted">Saltos/min</span>
         </div>
         <div className="tile center">
+          <CalendarCheck size={16} className="tile-icon" />
           <strong>{formatNumber(todayJumps + s.totalJumps)}</strong>
           <span className="muted">Total hoy</span>
         </div>

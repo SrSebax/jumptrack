@@ -1,4 +1,4 @@
-import { CloudUpload } from 'lucide-react'
+import { Camera, CloudUpload, Flame } from 'lucide-react'
 import { useState } from 'react'
 import { signInWithGoogle, skipLogin, useCloud } from '../lib/cloud'
 
@@ -10,16 +10,40 @@ export function Welcome() {
   return (
     <main className="screen welcome">
       <div className="welcome-hero">
-        <img src="/logo.png" alt="" width={112} height={112} />
+        <div className="logo-glow">
+          <img src="/logo.png" alt="" width={104} height={104} />
+        </div>
         <h1>JumpTrack</h1>
         <p className="muted">Cuenta tus saltos con la cámara y mantén tu racha.</p>
       </div>
 
-      <section className="card welcome-card">
-        <CloudUpload size={28} />
-        <div>
-          <strong>Respalda tus saltos</strong>
-          <p className="muted small">Inicia sesión para guardar tus entrenamientos en la nube y no perderlos si cambias o borras la app.</p>
+      <section className="card welcome-features">
+        <div className="welcome-feature">
+          <span className="feature-icon lime">
+            <Camera size={22} />
+          </span>
+          <div>
+            <strong>Conteo automático</strong>
+            <p className="muted small">La cámara cuenta cada salto, sin tocar la pantalla.</p>
+          </div>
+        </div>
+        <div className="welcome-feature">
+          <span className="feature-icon flame">
+            <Flame size={22} />
+          </span>
+          <div>
+            <strong>Rachas y metas</strong>
+            <p className="muted small">Entrena cada día y mira cómo crece tu racha.</p>
+          </div>
+        </div>
+        <div className="welcome-feature">
+          <span className="feature-icon cyan">
+            <CloudUpload size={22} />
+          </span>
+          <div>
+            <strong>Respaldo en la nube</strong>
+            <p className="muted small">Inicia sesión y no pierdas tus entrenamientos si cambias de celular.</p>
+          </div>
         </div>
       </section>
 

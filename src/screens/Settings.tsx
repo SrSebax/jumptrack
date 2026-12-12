@@ -33,7 +33,7 @@ export function SettingsScreen() {
   return (
     <main className="screen">
       <header className="top-bar">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Volver">
+        <button className="icon-btn outlined" onClick={() => navigate(-1)} aria-label="Volver">
           <ArrowLeft />
         </button>
         <h2>Ajustes</h2>

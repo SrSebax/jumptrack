@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Flame, Gem, Pencil, Trash2 } from 'lucide-react'
+import { Check, Flame, Gauge, Gem, Layers, Pencil, Timer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -49,14 +49,17 @@ export function Summary() {
 
           <div className="stat-tiles">
             <div className="tile center">
+              <Timer size={18} className="tile-icon" />
               <strong>{formatClock(workout.durationMs)}</strong>
               <span className="muted">Tiempo</span>
             </div>
             <div className="tile center">
+              <Gauge size={18} className="tile-icon" />
               <strong>{jumpsPerMinute(workout.jumps, workout.durationMs)}</strong>
               <span className="muted">Saltos/min</span>
             </div>
             <div className="tile center">
+              <Layers size={18} className="tile-icon" />
               <strong>{workout.setsPlanned === 0 ? 'Libre' : `${workout.setsCompleted}/${workout.setsPlanned}`}</strong>
               <span className="muted">Series</span>
             </div>
