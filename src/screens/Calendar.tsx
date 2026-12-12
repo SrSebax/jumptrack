@@ -31,6 +31,7 @@ export function Calendar() {
   const protectedKind = (day: number) => (trained(day) ? null : stats.lifeDays.has(day) ? 'life' : stats.restDays.has(day) ? 'rest' : null)
 
   const dayWorkouts = stats.workouts.filter((w) => w.epochDay === selected)
+  const dayGym = stats.gymSessions.filter((g) => g.epochDay === selected)
   const dayJumps = dayWorkouts.reduce((sum, w) => sum + w.jumps, 0)
   const dayDurationMs = dayWorkouts.reduce((sum, w) => sum + w.durationMs, 0)
   const dayLabel =
@@ -134,7 +135,21 @@ export function Calendar() {
         </section>
       )}
 
-      {dayWorkouts.length === 0 ? (
+      {dayGym.map((g) => (
+        <button key={g.id} className="card day-card" onClick={() => navigate(`/gym/session/${g.id}`)}>
+          <div>
+            <p className="muted">
+              {formatDate(new Date(g.id), { hour: '2-digit', minute: '2-digit' })} · Gimnasio
+            </p>
+            <strong>
+              {g.name} · {g.exercises.length === 1 ? '1 ejercicio' : `${g.exercises.length} ejercicios`}
+            </strong>
+          </div>
+          <span className="day-time">{formatClock(g.durationMs)}</span>
+        </button>
+      ))}
+
+      {dayWorkouts.length === 0 && dayGym.length > 0 ? null : dayWorkouts.length === 0 ? (
         <section className="card day-card">
           <div>
             <p className="muted">{dayLabel}</p>

@@ -1,6 +1,7 @@
-import { CalendarDays, House, Timer } from 'lucide-react'
+import { CalendarDays, ChevronRight, Dumbbell, House, Timer } from 'lucide-react'
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { useActiveWorkout } from './gym/store'
 import { useCloud, useLoginSkipped } from './lib/cloud'
 import { useReminderSync } from './lib/reminder'
 import { useStreakGuard } from './lib/streakGuard'
@@ -12,6 +13,12 @@ import { SettingsScreen } from './screens/Settings'
 import { SeriesSetup } from './screens/SeriesSetup'
 import { Summary } from './screens/Summary'
 import { Welcome } from './screens/Welcome'
+import { ActiveWorkout } from './screens/gym/ActiveWorkout'
+import { ExerciseLibrary, ExerciseScreen } from './screens/gym/ExerciseRoutes'
+import { GymHistory } from './screens/gym/GymHistory'
+import { GymHome } from './screens/gym/GymHome'
+import { RoutineEditor } from './screens/gym/RoutineEditor'
+import { SessionView } from './screens/gym/SessionView'
 
 // MediaPipe es pesado: solo se descarga al entrar a entrenar.
 const Training = lazy(() => import('./screens/Training').then((m) => ({ default: m.Training })))
@@ -19,13 +26,31 @@ const Training = lazy(() => import('./screens/Training').then((m) => ({ default:
 const TABS = [
   { to: '/', label: 'Inicio', icon: House },
   { to: '/series', label: 'Entrenar', icon: Timer },
+  { to: '/gym', label: 'Rutinas', icon: Dumbbell },
   { to: '/calendar', label: 'Calendario', icon: CalendarDays },
 ]
 
-function TabLayout() {
+/** Aviso de entrenamiento de gimnasio en curso, encima de las pestañas (menos en la de Rutinas, que ya lo muestra). */
+function ActiveWorkoutPill() {
+  const workout = useActiveWorkout()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  if (!workout || pathname === '/gym') return null
   return (
-    <div className="tab-layout">
+    <button className="workout-pill" onClick={() => navigate('/gym/workout')}>
+      <span className="live-dot" />
+      <span>{workout.name} en curso</span>
+      <ChevronRight size={20} />
+    </button>
+  )
+}
+
+function TabLayout() {
+  const workout = useActiveWorkout()
+  return (
+    <div className={workout ? 'tab-layout with-pill' : 'tab-layout'}>
       <Outlet />
+      <ActiveWorkoutPill />
       <nav className="bottom-nav">
         {TABS.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end replace={to !== "/series"}>
@@ -57,8 +82,15 @@ export default function App() {
         <Route element={<TabLayout />}>
           <Route index element={<Home />} />
           <Route path="series" element={<SeriesSetup />} />
+          <Route path="gym" element={<GymHome />} />
           <Route path="calendar" element={<Calendar />} />
         </Route>
+        <Route path="gym/workout" element={<ActiveWorkout />} />
+        <Route path="gym/routine/:id" element={<RoutineEditor />} />
+        <Route path="gym/session/:id" element={<SessionView />} />
+        <Route path="gym/history" element={<GymHistory />} />
+        <Route path="gym/exercises" element={<ExerciseLibrary />} />
+        <Route path="gym/exercise/:id" element={<ExerciseScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
         <Route path="rewards" element={<Rewards />} />
         <Route
