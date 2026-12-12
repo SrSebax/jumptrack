@@ -23,9 +23,10 @@ export interface Wallet {
 /**
  * Puntos ganados menos gastados, y vidas compradas menos usadas.
  * Una vida gastada en un día que al final sí se entrenó (p. ej. llegó de otro celular) se devuelve.
+ * [gymDays]: días con entrenamiento de gimnasio, que también cuentan como entrenados.
  */
-export function wallet(workouts: Workout[], purchases: LifePurchase[], marks: DayMark[]): Wallet {
-  const trained = new Set(workouts.filter((w) => w.jumps > 0).map((w) => w.epochDay))
+export function wallet(workouts: Workout[], purchases: LifePurchase[], marks: DayMark[], gymDays: Set<number> = new Set()): Wallet {
+  const trained = new Set([...workouts.filter((w) => w.jumps > 0).map((w) => w.epochDay), ...gymDays])
   const earned = workouts.reduce((sum, w) => sum + workoutPoints(w), 0)
   const spent = purchases.reduce((sum, p) => sum + p.cost, 0)
   const used = marks.filter((m) => m.kind === 'life' && !m.deleted && !trained.has(m.epochDay)).length
@@ -48,8 +49,9 @@ export function setRestDaysPerWeek(value: number): Promise<unknown> {
 
 /** Compra una vida si alcanzan los puntos. Revisa el saldo dentro de la transacción para no gastar de más. */
 export async function buyLife(): Promise<boolean> {
-  const bought = await db.transaction('rw', db.workouts, db.lifePurchases, db.dayMarks, async () => {
-    const current = wallet(await db.workouts.toArray(), await db.lifePurchases.toArray(), await db.dayMarks.toArray())
+  const bought = await db.transaction('rw', [db.workouts, db.lifePurchases, db.dayMarks, db.gymSessions], async () => {
+    const gymDays = new Set((await db.gymSessions.filter((s) => !s.deleted).toArray()).map((s) => s.epochDay))
+    const current = wallet(await db.workouts.toArray(), await db.lifePurchases.toArray(), await db.dayMarks.toArray(), gymDays)
     if (current.points < LIFE_COST || current.lives >= MAX_LIVES) return false
     await db.lifePurchases.add({ createdAt: Date.now(), cost: LIFE_COST })
     return true

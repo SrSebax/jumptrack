@@ -21,6 +21,13 @@ describe('puntos y vidas', () => {
     expect(wallet(workouts, purchases, [{ epochDay: 2, kind: 'rest', updatedAt: 1 }])).toEqual({ points: 110, lives: 1 })
   })
 
+  it('devuelve la vida de un día entrenado en el gimnasio', () => {
+    const purchases = [{ createdAt: 1, cost: 0 }]
+    const marks = [{ epochDay: 2, kind: 'life' as const, updatedAt: 1 }]
+    expect(wallet([], purchases, marks).lives).toBe(0)
+    expect(wallet([], purchases, marks, new Set([2])).lives).toBe(1)
+  })
+
   it('cuenta los descansos de la semana sin los días entrenados', () => {
     const monday = weekStart(20_000)
     expect(restsInWeek(new Set([monday, monday + 2, monday + 7]), new Set([monday + 2]), monday + 3)).toBe(1)

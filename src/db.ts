@@ -1,4 +1,5 @@
 import { Dexie, type EntityTable, type Table } from 'dexie'
+import type { GymSession, Routine } from './gym/model'
 
 export type GoalType = 'JUMPS' | 'TIME'
 
@@ -62,6 +63,8 @@ export const db = new Dexie('jumptrack') as Dexie & {
   deletedWorkouts: EntityTable<DeletedWorkout, 'startedAt'>
   dayMarks: Table<DayMark, number>
   lifePurchases: Table<LifePurchase, number>
+  routines: Table<Routine, number>
+  gymSessions: Table<GymSession, number>
 }
 
 db.version(1).stores({
@@ -76,6 +79,10 @@ db.version(3).stores({
 db.version(4).stores({
   dayMarks: '&epochDay',
   lifePurchases: '&createdAt',
+})
+db.version(5).stores({
+  routines: '&id',
+  gymSessions: '&id, epochDay',
 })
 
 /** Corrige los saltos de un entrenamiento (la cámara a veces cuenta de más o de menos). */

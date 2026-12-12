@@ -101,7 +101,8 @@ let running: Promise<void> | null = null
 let rerun = false
 
 /**
- * Une los datos locales con los de la nube: entrenamientos, descansos, vidas usadas y compradas.
+ * Une los datos locales con los de la nube: entrenamientos, descansos, vidas usadas y compradas,
+ * rutinas y entrenamientos de gimnasio.
  * Cada entrenamiento se identifica por su startedAt: el id de Dexie cambia entre dispositivos.
  * Las ediciones ganan por updatedAt; los borrados quedan marcados en la nube (`deleted`)
  * para que los otros dispositivos también los quiten.
@@ -167,6 +168,8 @@ async function doSync(user: User) {
 
   await syncTable(user, 'dayMarks', db.dayMarks, (m) => m.epochDay, (m) => m.updatedAt)
   await syncTable(user, 'lifePurchases', db.lifePurchases, (p) => p.createdAt, (p) => p.createdAt)
+  await syncTable(user, 'routines', db.routines, (r) => r.id, (r) => r.updatedAt)
+  await syncTable(user, 'gymSessions', db.gymSessions, (s) => s.id, (s) => s.updatedAt)
 }
 
 /** Une una tabla sencilla: cada registro gana por versión (los borrados viajan como `deleted`). */
