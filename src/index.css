@@ -1785,12 +1785,129 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  color: var(--muted);
+  gap: 8px;
+  padding: 28px 24px;
   text-align: center;
+  border-style: dashed;
 }
 
-.empty-card svg {
+.empty-card strong {
+  font-size: 17px;
+}
+
+/* Icono en baldosa de color al inicio de una tarjeta. */
+.card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--lime-dim);
+  color: var(--accent-text);
+}
+
+.card-icon.cyan {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.section-head h3 {
+  margin: 0;
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.link-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+}
+
+.link-card > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.link-card strong {
+  font-size: 16px;
+}
+
+.week-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background:
+    radial-gradient(90% 80% at 100% 0%, rgb(212 242 92 / 0.08), transparent 60%),
+    var(--card-bg);
+}
+
+.week-card .tile {
+  background: var(--tile-bg);
+  box-shadow: none;
+}
+
+.session-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+}
+
+.session-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-card-body strong {
+  font-size: 17px;
+}
+
+.meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.meta-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: var(--tile-bg);
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.meta-chips svg {
   color: var(--accent-text);
 }
 
@@ -1815,8 +1932,20 @@ button:disabled {
   align-items: center;
   gap: 14px;
   width: 100%;
-  border-color: var(--lime);
+  border-color: rgb(212 242 92 / 0.5);
+  background:
+    linear-gradient(90deg, rgb(212 242 92 / 0.12), transparent 75%),
+    var(--card-bg);
   text-align: left;
+}
+
+.active-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 800;
 }
 
 .active-banner > div {
@@ -1851,9 +1980,11 @@ button:disabled {
   max-width: calc(100% - 40px);
   padding: 12px 16px;
   border-radius: 24px;
-  background: var(--surface-high);
-  border: 1px solid var(--lime);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  background: var(--nav-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgb(212 242 92 / 0.55);
+  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.5), 0 0 0 4px rgb(212 242 92 / 0.06);
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
@@ -1867,19 +1998,55 @@ button:disabled {
 .routine-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 .routine-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin: -8px -12px -4px 0;
+  margin: -6px -12px -4px 0;
+}
+
+.routine-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
 }
 
 .routine-head strong {
   font-size: 19px;
+}
+
+.thumb-stack {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.thumb-stack .exercise-thumb {
+  margin-right: -8px;
+  border: 2px solid var(--surface);
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5);
+}
+
+.thumb-more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 2px solid var(--surface);
+  background: var(--surface-high);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.thumb-stack .routine-exercises {
+  flex-basis: 100%;
 }
 
 .routine-head .icon-btn,
@@ -1893,7 +2060,6 @@ button:disabled {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 15px;
 }
 
 .day-time {
@@ -1905,10 +2071,11 @@ button:disabled {
 
 .title-input {
   width: 100%;
-  padding: 10px 0;
-  border: none;
-  border-bottom: 1.5px solid var(--outline);
-  background: none;
+  padding: 14px 18px;
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
   color: var(--text);
   font: inherit;
   font-size: 22px;
@@ -1919,6 +2086,7 @@ button:disabled {
 .title-input:focus {
   outline: none;
   border-color: var(--lime);
+  box-shadow: 0 0 0 4px rgb(212 242 92 / 0.15);
 }
 
 /* Miniaturas */
@@ -1928,9 +2096,10 @@ button:disabled {
   place-items: center;
   flex: none;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fff;
   color: var(--muted);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
 }
 
 .exercise-thumb img {
@@ -1950,7 +2119,8 @@ button:disabled {
   inset: 0;
   z-index: 18;
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--bg-glow), var(--bg);
+  animation: sheet-up 0.25s ease-out;
 }
 
 .picker {
@@ -1962,10 +2132,11 @@ button:disabled {
   align-items: center;
   gap: 10px;
   padding: 0 16px;
-  min-height: 52px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--outline);
+  min-height: 54px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
   color: var(--muted);
 }
 
@@ -2179,10 +2350,19 @@ button:disabled {
   flex-direction: column;
 }
 
+.exercise-list {
+  gap: 8px;
+}
+
 .exercise-row {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--outline);
+  padding: 0 6px 0 10px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.15s, background 0.15s;
 }
 
 .exercise-row-main {
@@ -2208,7 +2388,10 @@ button:disabled {
 }
 
 .exercise-row.checked {
-  background: linear-gradient(90deg, var(--lime-dim), transparent);
+  border-color: var(--lime);
+  background:
+    linear-gradient(90deg, rgb(212 242 92 / 0.14), transparent 80%),
+    var(--card-bg);
 }
 
 .row-check {
@@ -2254,10 +2437,13 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  padding: 8px 0;
+  background: radial-gradient(50% 60% at 50% 45%, rgb(212 242 92 / 0.16), transparent 70%);
 }
 
 .exercise-hero .exercise-thumb {
-  border-radius: 24px;
+  border-radius: 28px;
+  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.6);
 }
 
 .chips {
@@ -2269,7 +2455,8 @@ button:disabled {
 .tag {
   padding: 6px 12px;
   border-radius: 14px;
-  background: var(--surface-high);
+  background: var(--tile-bg);
+  border: 1px solid var(--card-border);
   color: var(--text-soft);
   font-size: 14px;
   font-weight: 700;
@@ -2421,6 +2608,7 @@ button:disabled {
 
 .set-cell.done {
   background: var(--lime-dim);
+  transition: background 0.25s;
 }
 
 .set-cell.done:first-of-type,
@@ -2461,9 +2649,9 @@ button:disabled {
   width: 100%;
   max-width: 84px;
   min-height: 38px;
-  border: none;
-  border-radius: 10px;
-  background: var(--surface-high);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--tile-bg);
   color: var(--text);
   font-family: var(--font-display);
   font-size: 17px;
@@ -2474,6 +2662,7 @@ button:disabled {
 
 .set-cell.done .set-input {
   background: transparent;
+  border-color: transparent;
 }
 
 .set-input:focus {
@@ -2490,20 +2679,40 @@ button:disabled {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
-  background: var(--surface-high);
+  border-radius: 12px;
+  background: var(--tile-bg);
+  border: 1px solid var(--card-border);
   color: var(--muted);
+  transition: transform 0.12s, background 0.2s;
+}
+
+.check-btn:active {
+  transform: scale(0.88);
 }
 
 .check-btn.on {
-  background: var(--lime);
+  background: var(--lime-grad);
+  border-color: transparent;
   color: var(--on-lime);
+  box-shadow: 0 4px 14px -4px rgb(212 242 92 / 0.6);
+  animation: pop 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
 .add-set {
   min-height: 44px;
   border-radius: 14px;
   font-size: 15px;
+}
+
+.btn-dashed {
+  background: transparent;
+  border: 1.5px dashed var(--outline);
+  box-shadow: none;
+  color: var(--accent-text);
+}
+
+.btn-dashed:active:not(:disabled) {
+  background: var(--lime-dim);
 }
 
 /* Entrenamiento en curso */
@@ -2533,8 +2742,12 @@ button:disabled {
   flex-direction: column;
   gap: 12px;
   padding: 0 20px calc(var(--safe-bottom) + 14px);
-  background: var(--surface-high);
-  border-top: 1px solid var(--outline);
+  background: var(--nav-bg);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-top: 1px solid var(--card-border);
+  box-shadow: 0 -12px 30px -12px rgb(0 0 0 / 0.5);
+  animation: sheet-up 0.25s ease-out;
 }
 
 .rest-bar .progress {
@@ -2623,7 +2836,10 @@ button:disabled {
   flex-direction: column;
   padding: 12px 12px calc(var(--safe-bottom) + 16px);
   border-radius: 28px 28px 0 0;
-  background: var(--surface-high);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-bottom: none;
+  animation: sheet-up 0.22s ease-out;
 }
 
 .sheet-title {
@@ -2651,4 +2867,168 @@ button:disabled {
 
 .sheet button svg {
   color: var(--accent-text);
+}
+
+/* ---------- Circuito ---------- */
+
+.circuit-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.summary-header .circuit-badge {
+  align-self: center;
+}
+
+.circuit-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.circuit-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--cyan-dim);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.circuit-hint svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--cyan);
+}
+
+.circuit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-color: rgb(61 217 255 / 0.35);
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgb(61 217 255 / 0.12), transparent 60%),
+    var(--card-bg);
+}
+
+.circuit-panel.complete {
+  align-items: center;
+  text-align: center;
+  border-color: rgb(212 242 92 / 0.45);
+  background:
+    radial-gradient(80% 80% at 50% 0%, rgb(212 242 92 / 0.14), transparent 70%),
+    var(--card-bg);
+}
+
+.circuit-panel.complete strong {
+  font-size: 20px;
+}
+
+.circuit-panel.complete .btn {
+  align-self: stretch;
+}
+
+.circuit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.round-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.round-dots i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-high);
+  transition: background 0.3s;
+}
+
+.round-dots i.done {
+  background: var(--lime-grad);
+}
+
+.round-dots i.current {
+  background: linear-gradient(90deg, var(--cyan), rgb(61 217 255 / 0.25));
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.circuit-panel.complete .round-dots {
+  align-self: stretch;
+}
+
+.circuit-current {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.circuit-current > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.circuit-current strong {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.circuit-target {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.circuit-next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.circuit-next strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.circuit-next svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.exercise-card.current {
+  border-color: rgb(61 217 255 / 0.5);
+  box-shadow: var(--card-shadow), 0 0 0 3px rgb(61 217 255 / 0.12);
+}
+
+.rest-time {
+  min-width: 0;
+}
+
+.rest-time span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

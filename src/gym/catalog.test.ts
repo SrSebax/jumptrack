@@ -14,6 +14,7 @@ describe('searchExercises', () => {
     expect(searchExercises(catalog, 'barbell bench press', null, null)[0].nameEn).toBe('barbell bench press')
   })
   it('entiende sinónimos en español', () => {
+    expect(searchExercises(catalog, 'sentadilla', null, null)[0].name).toMatch(/^Sentadilla/)
     expect(searchExercises(catalog, 'sentadilla barra', null, null).some((e) => e.nameEn === 'barbell full squat')).toBe(true)
     expect(searchExercises(catalog, 'dominadas', null, null)[0].name).toBe('Dominada')
     expect(searchExercises(catalog, 'lagartijas', null, null)[0].nameEn).toBe('push-up')

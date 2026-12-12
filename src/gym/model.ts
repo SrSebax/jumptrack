@@ -24,11 +24,26 @@ export interface ExerciseLog {
   sets: GymSet[]
 }
 
+/**
+ * Circuito: se hace una serie de cada ejercicio, en orden, y al terminar la ronda se vuelve a empezar.
+ * La ronda N es la serie N de cada ejercicio.
+ */
+export interface CircuitConfig {
+  /** Descanso al pasar de un ejercicio al siguiente dentro de la ronda. */
+  restBetweenExercises: number
+  /** Descanso al terminar la ronda, antes de volver al primer ejercicio. */
+  restBetweenRounds: number
+}
+
+export const DEFAULT_CIRCUIT: CircuitConfig = { restBetweenExercises: 15, restBetweenRounds: 90 }
+
 export interface Routine {
   /** createdAt en epoch millis; sirve de llave en la nube. */
   id: number
   name: string
   exercises: ExerciseLog[]
+  /** Con valor, la rutina se hace en circuito. */
+  circuit?: CircuitConfig | null
   updatedAt: number
   deleted?: boolean
 }
@@ -42,6 +57,8 @@ export interface GymSession {
   durationMs: number
   /** Solo las series completadas. */
   exercises: ExerciseLog[]
+  /** Rondas completadas si se hizo en circuito. */
+  circuitRounds?: number
   updatedAt: number
   deleted?: boolean
 }
@@ -215,4 +232,63 @@ export function formatSet(set: GymSet, kind: ExerciseKind): string {
 export function parseNumber(text: string): number | null {
   const n = Number(text.replace(',', '.'))
   return text.trim() === '' || !Number.isFinite(n) || n < 0 ? null : n
+}
+
+/* ---------- Circuito ---------- */
+
+export interface CircuitStep {
+  /** Ronda, desde 0. */
+  round: number
+  exerciseIndex: number
+  /** Serie del ejercicio que toca en esta ronda (igual a la ronda). */
+  setIndex: number
+}
+
+/** Número de rondas: la mayor cantidad de series entre los ejercicios. */
+export function circuitRounds(exercises: ExerciseLog[]): number {
+  return Math.max(0, ...exercises.map((e) => e.sets.length))
+}
+
+/** Orden del circuito: ronda por ronda, cada ejercicio en orden (se salta el que tenga menos series). */
+export function circuitOrder(exercises: ExerciseLog[]): CircuitStep[] {
+  const steps: CircuitStep[] = []
+  for (let round = 0; round < circuitRounds(exercises); round++)
+    exercises.forEach((e, exerciseIndex) => {
+      if (round < e.sets.length) steps.push({ round, exerciseIndex, setIndex: round })
+    })
+  return steps
+}
+
+/** Primer paso sin hacer, o null si el circuito está completo. */
+export function nextCircuitStep(exercises: ExerciseLog[]): CircuitStep | null {
+  return circuitOrder(exercises).find((s) => !exercises[s.exerciseIndex].sets[s.setIndex].done) ?? null
+}
+
+/** Rondas en las que todos los ejercicios están hechos. */
+export function completedRounds(exercises: ExerciseLog[]): number {
+  let rounds = 0
+  for (let round = 0; round < circuitRounds(exercises); round++) {
+    if (exercises.every((e) => round >= e.sets.length || e.sets[round].done)) rounds++
+    else break
+  }
+  return rounds
+}
+
+/**
+ * Descanso después de terminar un paso: corto si sigue otro ejercicio de la misma ronda,
+ * largo si empieza una ronda nueva, ninguno si ya no queda nada.
+ */
+export function circuitRestAfter(done: CircuitStep, next: CircuitStep | null, circuit: CircuitConfig): number {
+  if (!next) return 0
+  return next.round > done.round ? circuit.restBetweenRounds : circuit.restBetweenExercises
+}
+
+/** Deja todos los ejercicios con [rounds] series (las nuevas copian la última). */
+export function setCircuitRounds(exercises: ExerciseLog[], rounds: number): ExerciseLog[] {
+  return exercises.map((e) => {
+    if (e.sets.length >= rounds) return { ...e, sets: e.sets.slice(0, rounds) }
+    const sets = [...e.sets]
+    while (sets.length < rounds) sets.push(nextSet(sets))
+    return { ...e, sets }
+  })
 }

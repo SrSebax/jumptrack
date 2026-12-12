@@ -4,7 +4,18 @@ import { db } from '../db'
 import { syncCloud } from '../lib/cloud'
 import { toEpochDay } from '../lib/dates'
 import { speak } from '../lib/voice'
-import { isComplete, newUid, onlyDone, type ExerciseLog, type GymSession, type Routine } from './model'
+import {
+  circuitRestAfter,
+  completedRounds,
+  isComplete,
+  newUid,
+  nextCircuitStep,
+  onlyDone,
+  type CircuitConfig,
+  type ExerciseLog,
+  type GymSession,
+  type Routine,
+} from './model'
 
 /* ---------- Rutinas e historial (Dexie) ---------- */
 
@@ -46,7 +57,10 @@ export interface ActiveWorkout {
   routineId: number | null
   startedAt: number
   exercises: ExerciseLog[]
-  rest: { endsAt: number; total: number } | null
+  /** Con valor, el entrenamiento va en circuito. Ausente en entrenamientos guardados antes del modo circuito. */
+  circuit?: CircuitConfig | null
+  /** [next]: ejercicio que sigue, para anunciarlo al terminar el descanso. */
+  rest: { endsAt: number; total: number; next?: string } | null
 }
 
 const KEY = 'jumptrack.activeWorkout'
@@ -96,6 +110,7 @@ export function startWorkout(routine?: Routine): void {
     routineId: routine?.id ?? null,
     startedAt: Date.now(),
     exercises: routine ? routineFromExercises(routine.exercises) : [],
+    circuit: routine?.circuit ?? null,
     rest: null,
   })
 }
@@ -119,6 +134,7 @@ export async function finishWorkout(): Promise<number | null> {
     epochDay: toEpochDay(new Date(w.startedAt)),
     durationMs: Date.now() - w.startedAt,
     exercises,
+    ...(w.circuit ? { circuitRounds: completedRounds(w.exercises) } : {}),
     updatedAt: Date.now(),
   }
   await db.gymSessions.put(session)
@@ -126,31 +142,47 @@ export async function finishWorkout(): Promise<number | null> {
   return session.id
 }
 
-/** Marca o desmarca una serie; al marcarla arranca el descanso del ejercicio. */
+/**
+ * Marca o desmarca una serie y arranca el descanso: el del ejercicio, o en circuito
+ * el corto entre ejercicios o el largo entre rondas. En circuito anuncia el ejercicio que sigue.
+ */
 export function toggleSetDone(uid: string, index: number, fill: { weight: number | null; reps: number | null; seconds: number | null }): boolean {
-  let ok = true
-  updateActiveWorkout((w) => {
-    let rest = w.rest
-    const exercises = w.exercises.map((e) => {
-      if (e.uid !== uid) return e
-      const sets = e.sets.map((s, i) => {
-        if (i !== index) return s
-        if (s.done) return { ...s, done: false }
-        // Las casillas vacías toman el valor de la vez anterior, como sugiere el placeholder.
-        const filled = { ...s, weight: s.weight ?? fill.weight, reps: s.reps ?? fill.reps, seconds: s.seconds ?? fill.seconds }
-        if (!isComplete(filled, e.kind)) {
-          ok = false
-          return s
-        }
-        if (e.restSeconds > 0) rest = { endsAt: Date.now() + e.restSeconds * 1000, total: e.restSeconds }
-        return { ...filled, done: true }
-      })
-      return { ...e, sets }
-    })
-    return { ...w, exercises, rest }
-  })
+  const w = active
+  const exercise = w?.exercises.find((e) => e.uid === uid)
+  const set = exercise?.sets[index]
+  if (!w || !exercise || !set) return false
+
+  if (set.done) {
+    write({ ...w, exercises: replaceSet(w.exercises, uid, index, { ...set, done: false }) })
+    return true
+  }
+  // Las casillas vacías toman el valor de la vez anterior, como sugiere el placeholder.
+  const filled = { ...set, weight: set.weight ?? fill.weight, reps: set.reps ?? fill.reps, seconds: set.seconds ?? fill.seconds, done: true }
+  if (!isComplete(filled, exercise.kind)) return false
+
+  const exercises = replaceSet(w.exercises, uid, index, filled)
+  let rest: ActiveWorkout['rest'] = exercise.restSeconds > 0 ? { endsAt: Date.now() + exercise.restSeconds * 1000, total: exercise.restSeconds } : null
+  if (w.circuit) {
+    const next = nextCircuitStep(exercises)
+    const seconds = circuitRestAfter({ round: index, exerciseIndex: w.exercises.indexOf(exercise), setIndex: index }, next, w.circuit)
+    const nextName = next ? exercises[next.exerciseIndex].name : undefined
+    rest = seconds > 0 ? { endsAt: Date.now() + seconds * 1000, total: seconds, next: nextName } : null
+    if (!next) speak('¡Circuito completado!', true)
+    else if (!rest) speak(`Sigue: ${nextName}`, true)
+    else if (next.round > index) speak(`Ronda ${index + 1} completada. Descansa`, true)
+  }
+  write({ ...w, exercises, rest })
   scheduleRestAlarm()
-  return ok
+  return true
+}
+
+function replaceSet(exercises: ExerciseLog[], uid: string, index: number, set: ExerciseLog['sets'][number]): ExerciseLog[] {
+  return exercises.map((e) => (e.uid === uid ? { ...e, sets: e.sets.map((s, i) => (i === index ? set : s)) } : e))
+}
+
+/** Activa o quita el modo circuito del entrenamiento en curso. */
+export function setWorkoutCircuit(circuit: CircuitConfig | null): void {
+  updateActiveWorkout((w) => ({ ...w, circuit }))
 }
 
 export function setRest(rest: ActiveWorkout['rest']): void {
@@ -174,7 +206,7 @@ function scheduleRestAlarm() {
   if (ms <= 0) return
   alarm = setTimeout(() => {
     alarm = null
-    speak('Descanso terminado', true)
+    speak(rest.next ? `Descanso terminado. Sigue: ${rest.next}` : 'Descanso terminado', true)
     navigator.vibrate?.([200, 100, 200])
     if (active?.rest?.endsAt === rest.endsAt) write({ ...active, rest: null })
   }, ms)

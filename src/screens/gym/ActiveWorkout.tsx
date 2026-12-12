@@ -1,16 +1,19 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, Dumbbell, Layers, Plus, Weight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Segmented } from '../../components/Segmented'
+import { CircuitPanel } from '../../components/gym/CircuitPanel'
 import { ExerciseCard } from '../../components/gym/ExerciseCard'
 import { ExerciseInfo } from '../../components/gym/ExerciseInfo'
 import { ExercisePicker } from '../../components/gym/ExercisePicker'
 import { loadCatalog, type Exercise } from '../../gym/catalog'
-import { formatSeconds, newExerciseLog, previousSets, totals } from '../../gym/model'
+import { DEFAULT_CIRCUIT, circuitRounds, formatSeconds, newExerciseLog, nextCircuitStep, previousSets, totals } from '../../gym/model'
 import {
   discardWorkout,
   finishWorkout,
   setRest,
+  setWorkoutCircuit,
   toggleSetDone,
   updateActiveWorkout,
   useActiveWorkout,
@@ -47,6 +50,17 @@ export function ActiveWorkout() {
   if (!workout) return null
 
   const t = totals(workout.exercises)
+  const circuit = workout.circuit ?? null
+  const step = circuit ? nextCircuitStep(workout.exercises) : null
+  const previousByUid = new Map(workout.exercises.map((e) => [e.uid, previousSets(sessions ?? [], e.exerciseId)]))
+
+  const markDone = (uid: string, index: number) => {
+    const log = workout.exercises.find((e) => e.uid === uid)
+    if (!log) return
+    const prev = previousByUid.get(uid)?.[index]
+    const ok = toggleSetDone(uid, index, { weight: prev?.weight ?? null, reps: prev?.reps ?? null, seconds: prev?.seconds ?? null })
+    setMissing(ok ? null : `${log.name}: escribe ${log.kind === 'time' ? 'los segundos' : 'las repeticiones'} de la serie`)
+  }
   const pending = workout.exercises.some((e) => e.sets.some((s) => !s.done))
   const update = (fn: (w: Active) => Active) => updateActiveWorkout(fn)
 
@@ -87,18 +101,37 @@ export function ActiveWorkout() {
 
       <div className="stat-tiles">
         <div className="tile center">
+          <Weight size={18} className="tile-icon" />
           <strong>{formatNumber(t.volume)}</strong>
           <span className="muted">Volumen kg</span>
         </div>
         <div className="tile center">
+          <Layers size={18} className="tile-icon" />
           <strong>{t.sets}</strong>
           <span className="muted">Series</span>
         </div>
         <div className="tile center">
+          <Dumbbell size={18} className="tile-icon" />
           <strong>{workout.exercises.length}</strong>
           <span className="muted">Ejercicios</span>
         </div>
       </div>
+
+      <div className="mode-row">
+        <Segmented<boolean>
+          options={[
+            { value: false, label: 'Series normales' },
+            { value: true, label: 'Circuito' },
+          ]}
+          value={circuit !== null}
+          onChange={(on) => setWorkoutCircuit(on ? DEFAULT_CIRCUIT : null)}
+        />
+      </div>
+
+      {circuit && workout.exercises.length > 0 && (
+        <CircuitPanel exercises={workout.exercises} previous={previousByUid} onDone={markDone} onFinish={onFinish} />
+      )}
+      {circuit && missing && <p className="error-text center">{missing}</p>}
 
       {workout.exercises.length === 0 && (
         <div className="card empty-card">
@@ -107,29 +140,28 @@ export function ActiveWorkout() {
       )}
 
       {workout.exercises.map((log, i) => {
-        const previous = previousSets(sessions ?? [], log.exerciseId)
+        const previous = previousByUid.get(log.uid) ?? []
         return (
           <ExerciseCard
             key={log.uid}
             log={log}
             mode="live"
             previous={previous}
+            hideRest={circuit !== null}
+            current={step?.exerciseIndex === i}
+            setHeader={circuit ? 'RONDA' : 'SERIE'}
             onChange={(next) => update((w) => ({ ...w, exercises: w.exercises.map((e) => (e.uid === log.uid ? next : e)) }))}
             onRemove={() => update((w) => ({ ...w, exercises: w.exercises.filter((e) => e.uid !== log.uid) }))}
             onMove={(d) => update((w) => ({ ...w, exercises: moveItem(w.exercises, i, d) }))}
             onOpen={() => void openInfo(log.exerciseId)}
-            onToggle={(index) => {
-              const prev = previous[index]
-              const ok = toggleSetDone(log.uid, index, { weight: prev?.weight ?? null, reps: prev?.reps ?? null, seconds: prev?.seconds ?? null })
-              setMissing(ok ? null : log.kind === 'time' ? 'Escribe los segundos de la serie' : 'Escribe las repeticiones de la serie')
-            }}
+            onToggle={(index) => markDone(log.uid, index)}
           />
         )
       })}
 
-      {missing && <p className="error-text center">{missing}</p>}
+      {!circuit && missing && <p className="error-text center">{missing}</p>}
 
-      <button className="btn btn-secondary btn-lg" onClick={() => setPicking(true)}>
+      <button className="btn btn-dashed btn-lg" onClick={() => setPicking(true)}>
         <Plus size={22} /> Añadir ejercicio
       </button>
       <button className="btn btn-text danger-text" onClick={() => setDialog('discard')}>
@@ -144,7 +176,11 @@ export function ActiveWorkout() {
           recentIds={recentExerciseIds(sessions ?? [])}
           onClose={() => setPicking(false)}
           onAdd={(list) => {
-            update((w) => ({ ...w, exercises: [...w.exercises, ...list.map((e) => newExerciseLog(e))] }))
+            update((w) => ({
+              ...w,
+              // En circuito los ejercicios nuevos llevan las mismas rondas que los demás.
+              exercises: [...w.exercises, ...list.map((e) => newExerciseLog(e, w.circuit ? circuitRounds(w.exercises) || 3 : 3))],
+            }))
             setPicking(false)
           }}
         />
@@ -206,7 +242,7 @@ function RestBar({ rest, now }: { rest: NonNullable<Active['rest']>; now: number
           −15
         </button>
         <div className="rest-time">
-          <span className="muted small">Descanso</span>
+          <span className="muted small">{rest.next ? `Descanso · sigue ${rest.next}` : 'Descanso'}</span>
           <strong>{formatSeconds(left)}</strong>
         </div>
         <button className="step-btn" onClick={() => adjust(15)}>

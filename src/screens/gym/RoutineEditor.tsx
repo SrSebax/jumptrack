@@ -3,12 +3,14 @@ import { ChevronLeft, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Segmented } from '../../components/Segmented'
+import { CircuitSettings } from '../../components/gym/CircuitSettings'
 import { ExerciseCard } from '../../components/gym/ExerciseCard'
 import { ExerciseInfo } from '../../components/gym/ExerciseInfo'
 import { ExercisePicker } from '../../components/gym/ExercisePicker'
 import { db } from '../../db'
 import { loadCatalog, type Exercise } from '../../gym/catalog'
-import { newExerciseLog, type ExerciseLog, type Routine } from '../../gym/model'
+import { DEFAULT_CIRCUIT, circuitRounds, newExerciseLog, setCircuitRounds, type CircuitConfig, type ExerciseLog, type Routine } from '../../gym/model'
 import { saveRoutine, useGymSessions } from '../../gym/store'
 import { pushBackHandler } from '../../lib/device'
 import { goBack, moveItem, recentExerciseIds } from './helpers'
@@ -34,6 +36,8 @@ function RoutineForm({ routine }: { routine: Routine | null }) {
   const sessions = useGymSessions()
   const [name, setName] = useState(routine?.name ?? '')
   const [exercises, setExercises] = useState<ExerciseLog[]>(routine?.exercises ?? [])
+  const [circuit, setCircuit] = useState<CircuitConfig | null>(routine?.circuit ?? null)
+  const rounds = circuitRounds(exercises) || 3
   const [dirty, setDirty] = useState(false)
   const [picking, setPicking] = useState(false)
   const [info, setInfo] = useState<Exercise | null>(null)
@@ -48,7 +52,7 @@ function RoutineForm({ routine }: { routine: Routine | null }) {
   }
 
   const save = async () => {
-    await saveRoutine({ id: routine?.id ?? Date.now(), name: name.trim() || 'Rutina', exercises })
+    await saveRoutine({ id: routine?.id ?? Date.now(), name: name.trim() || 'Rutina', exercises, circuit })
     goBack(navigate, '/gym')
   }
 
@@ -79,6 +83,31 @@ function RoutineForm({ routine }: { routine: Routine | null }) {
         }}
       />
 
+      <Segmented<boolean>
+        options={[
+          { value: false, label: 'Series normales' },
+          { value: true, label: 'Circuito' },
+        ]}
+        value={circuit !== null}
+        onChange={(on) => {
+          setCircuit(on ? (routine?.circuit ?? DEFAULT_CIRCUIT) : null)
+          // En circuito todos los ejercicios llevan las mismas rondas.
+          if (on) change(setCircuitRounds(exercises, rounds))
+          else setDirty(true)
+        }}
+      />
+      {circuit && (
+        <CircuitSettings
+          circuit={circuit}
+          rounds={rounds}
+          onChange={(c) => {
+            setCircuit(c)
+            setDirty(true)
+          }}
+          onRounds={(n) => change(setCircuitRounds(exercises, n))}
+        />
+      )}
+
       {exercises.length === 0 && <p className="muted center">Añade ejercicios para armar tu rutina.</p>}
 
       {exercises.map((log, i) => (
@@ -86,6 +115,8 @@ function RoutineForm({ routine }: { routine: Routine | null }) {
           key={log.uid}
           log={log}
           mode="edit"
+          hideRest={circuit !== null}
+          setHeader={circuit ? 'RONDA' : 'SERIE'}
           onChange={(next) => change(exercises.map((e) => (e.uid === log.uid ? next : e)))}
           onRemove={() => change(exercises.filter((e) => e.uid !== log.uid))}
           onMove={(d) => change(moveItem(exercises, i, d))}
@@ -93,7 +124,7 @@ function RoutineForm({ routine }: { routine: Routine | null }) {
         />
       ))}
 
-      <button className="btn btn-secondary btn-lg" onClick={() => setPicking(true)}>
+      <button className="btn btn-dashed btn-lg" onClick={() => setPicking(true)}>
         <Plus size={22} /> Añadir ejercicio
       </button>
 
@@ -103,7 +134,7 @@ function RoutineForm({ routine }: { routine: Routine | null }) {
           recentIds={recentExerciseIds(sessions ?? [])}
           onClose={() => setPicking(false)}
           onAdd={(list) => {
-            change([...exercises, ...list.map((e) => newExerciseLog(e))])
+            change([...exercises, ...list.map((e) => newExerciseLog(e, circuit ? rounds : 3))])
             setPicking(false)
           }}
         />

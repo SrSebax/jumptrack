@@ -26,9 +26,15 @@ interface Props {
   onMove?: (direction: -1 | 1) => void
   onOpen: () => void
   onToggle?: (index: number) => void
+  /** En circuito el descanso es del circuito, no de cada ejercicio. */
+  hideRest?: boolean
+  /** Ejercicio que toca ahora en el circuito. */
+  current?: boolean
+  /** Etiqueta de la primera columna: "SERIE" o "RONDA". */
+  setHeader?: string
 }
 
-export function ExerciseCard({ log, mode, previous = [], onChange, onRemove, onMove, onOpen, onToggle }: Props) {
+export function ExerciseCard({ log, mode, previous = [], onChange, onRemove, onMove, onOpen, onToggle, hideRest, current, setHeader = 'SERIE' }: Props) {
   const [sheet, setSheet] = useState<{ title?: string; actions: SheetAction[] } | null>(null)
   const labels = setLabels(log.sets)
   const live = mode === 'live'
@@ -69,7 +75,7 @@ export function ExerciseCard({ log, mode, previous = [], onChange, onRemove, onM
     })
 
   return (
-    <section className="card exercise-card">
+    <section className={`card exercise-card${current ? ' current' : ''}`}>
       <header className="exercise-card-head">
         <button className="exercise-title" onClick={onOpen}>
           <ExerciseThumb media={log.media} size={44} />
@@ -87,12 +93,14 @@ export function ExerciseCard({ log, mode, previous = [], onChange, onRemove, onM
         onChange={(e) => onChange({ ...log, notes: e.target.value })}
       />
 
-      <button className="rest-chip" onClick={openRestMenu}>
-        <Timer size={16} /> Descanso: {log.restSeconds === 0 ? 'no' : formatSeconds(log.restSeconds)}
-      </button>
+      {!hideRest && (
+        <button className="rest-chip" onClick={openRestMenu}>
+          <Timer size={16} /> Descanso: {log.restSeconds === 0 ? 'no' : formatSeconds(log.restSeconds)}
+        </button>
+      )}
 
       <div className={`set-grid cols-${valueColumns.length}${live ? ' live' : ''}`}>
-        <span className="set-head">SERIE</span>
+        <span className="set-head">{setHeader}</span>
         {live && <span className="set-head">ANTERIOR</span>}
         {valueColumns.map((c) => (
           <span key={c} className="set-head">
@@ -157,7 +165,7 @@ export function ExerciseCard({ log, mode, previous = [], onChange, onRemove, onM
         })}
       </div>
 
-      <button className="btn btn-secondary add-set" onClick={() => onChange({ ...log, sets: [...log.sets, nextSet(log.sets)] })}>
+      <button className="btn btn-dashed add-set" onClick={() => onChange({ ...log, sets: [...log.sets, nextSet(log.sets)] })}>
         <Plus size={18} /> Añadir serie
       </button>
 

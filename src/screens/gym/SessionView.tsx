@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Copy, Trash2, Trophy } from 'lucide-react'
+import { Check, Clock, Copy, Layers, Repeat, Trash2, Trophy, Weight } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ExerciseThumb } from '../../components/gym/ExerciseThumb'
 import { db } from '../../db'
-import { formatSet, newRecords, setLabels, totals } from '../../gym/model'
+import { DEFAULT_CIRCUIT, formatSet, newRecords, setLabels, totals } from '../../gym/model'
 import { deleteGymSession, routineFromExercises, saveRoutine, useGymSessions } from '../../gym/store'
 import { formatClock, formatDate, formatNumber } from '../../lib/format'
 import { goBack } from './helpers'
@@ -47,18 +47,26 @@ export function SessionView() {
           {fromWorkout && `${session.name} · `}
           {formatDate(new Date(session.id), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
         </p>
+        {session.circuitRounds !== undefined && (
+          <span className="circuit-badge">
+            <Repeat size={14} /> Circuito · {session.circuitRounds === 1 ? '1 ronda' : `${session.circuitRounds} rondas`}
+          </span>
+        )}
       </header>
 
       <div className="stat-tiles">
         <div className="tile center">
+          <Clock size={18} className="tile-icon" />
           <strong>{formatClock(session.durationMs)}</strong>
           <span className="muted">Duración</span>
         </div>
         <div className="tile center">
+          <Weight size={18} className="tile-icon" />
           <strong>{formatNumber(t.volume)}</strong>
           <span className="muted">Volumen kg</span>
         </div>
         <div className="tile center">
+          <Layers size={18} className="tile-icon" />
           <strong>{t.sets}</strong>
           <span className="muted">Series</span>
         </div>
@@ -103,7 +111,12 @@ export function SessionView() {
           disabled={savedRoutine}
           onClick={() => {
             setSavedRoutine(true)
-            void saveRoutine({ id: Date.now(), name: session.name, exercises: routineFromExercises(session.exercises) })
+            void saveRoutine({
+              id: Date.now(),
+              name: session.name,
+              exercises: routineFromExercises(session.exercises),
+              circuit: session.circuitRounds !== undefined ? DEFAULT_CIRCUIT : null,
+            })
           }}
         >
           {savedRoutine ? <Check size={18} /> : <Copy size={18} />} {savedRoutine ? 'Rutina creada' : 'Crear rutina'}

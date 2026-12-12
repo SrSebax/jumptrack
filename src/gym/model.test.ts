@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  circuitOrder,
+  circuitRestAfter,
+  completedRounds,
   emptySet,
+  nextCircuitStep,
+  setCircuitRounds,
   formatSet,
   newRecords,
   nextSet,
@@ -127,5 +132,43 @@ describe('formato', () => {
     expect(parseNumber('62.5')).toBe(62.5)
     expect(parseNumber('')).toBeNull()
     expect(parseNumber('abc')).toBeNull()
+  })
+})
+
+describe('circuito', () => {
+  const exercises = () => [log('a', [set(10, 10, false), set(10, 10, false)]), log('b', [set(null, 15, false), set(null, 15, false)], 'reps'), log('c', [set(5, 12, false)])]
+
+  it('ordena ronda por ronda y salta ejercicios sin esa serie', () => {
+    expect(circuitOrder(exercises()).map((s) => `${s.round}${'abc'[s.exerciseIndex]}`)).toEqual(['0a', '0b', '0c', '1a', '1b'])
+  })
+
+  it('el siguiente paso es el primero sin hacer en el orden del circuito', () => {
+    const ex = exercises()
+    expect(nextCircuitStep(ex)).toEqual({ round: 0, exerciseIndex: 0, setIndex: 0 })
+    ex[0].sets[0].done = true
+    expect(nextCircuitStep(ex)).toEqual({ round: 0, exerciseIndex: 1, setIndex: 0 })
+    ex[1].sets[0].done = true
+    ex[2].sets[0].done = true
+    expect(nextCircuitStep(ex)).toEqual({ round: 1, exerciseIndex: 0, setIndex: 1 })
+    expect(completedRounds(ex)).toBe(1)
+    ex[0].sets[1].done = true
+    ex[1].sets[1].done = true
+    expect(nextCircuitStep(ex)).toBeNull()
+    expect(completedRounds(ex)).toBe(2)
+  })
+
+  it('descansa poco entre ejercicios y más entre rondas', () => {
+    const circuit = { restBetweenExercises: 15, restBetweenRounds: 90 }
+    const step = (round: number, exerciseIndex: number) => ({ round, exerciseIndex, setIndex: round })
+    expect(circuitRestAfter(step(0, 0), step(0, 1), circuit)).toBe(15)
+    expect(circuitRestAfter(step(0, 2), step(1, 0), circuit)).toBe(90)
+    expect(circuitRestAfter(step(1, 1), null, circuit)).toBe(0)
+  })
+
+  it('ajusta las rondas de todos los ejercicios', () => {
+    const three = setCircuitRounds(exercises(), 3)
+    expect(three.map((e) => e.sets.length)).toEqual([3, 3, 3])
+    expect(three[2].sets[2]).toEqual(set(5, 12, false))
+    expect(setCircuitRounds(exercises(), 1).map((e) => e.sets.length)).toEqual([1, 1, 1])
   })
 })

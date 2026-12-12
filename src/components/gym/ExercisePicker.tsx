@@ -89,8 +89,8 @@ export function ExercisePicker({ title, recentIds = [], onAdd, onOpen, onClose, 
   }
 
   return (
-    <div className={inline ? 'screen picker' : 'picker-overlay'}>
-      <div className={inline ? 'picker-inner' : 'screen picker'}>
+    <div className={inline ? undefined : 'picker-overlay'}>
+      <div className="screen picker">
         <header className="top-bar">
           <button className="icon-btn outlined" onClick={onClose} aria-label="Volver">
             {inline ? <ChevronLeft size={22} /> : <X size={22} />}
@@ -111,7 +111,6 @@ export function ExercisePicker({ title, recentIds = [], onAdd, onOpen, onClose, 
             enterKeyHint="search"
           />
         </label>
-        <br/> 
         <div className="filter-row">
           <FilterSelect
             title="Músculo"
@@ -138,7 +137,6 @@ export function ExercisePicker({ title, recentIds = [], onAdd, onOpen, onClose, 
             }}
           />
         </div>
-        <br />
         {catalog === null && <p className="muted center">Cargando ejercicios…</p>}
         {catalog?.length === 0 && <p className="error-text center">No se pudo cargar la lista de ejercicios.</p>}
 

@@ -239,9 +239,12 @@ export function searchExercises(list: Exercise[], query: string, muscle: string 
     return wordLists.some((words) => words.every((w) => haystack.includes(w)))
   })
   if (typed === '') return found
+  // Lo escrito pesa más que su traducción al inglés: "sentadilla" pone primero "Sentadilla…" y no "Envión con sentadilla".
   const rank = (e: Exercise) =>
     Math.min(
-      ...phrases.flatMap((p) => [clean(e.name), clean(e.nameEn)].map((name) => (name === p ? 0 : name.startsWith(p) ? 1 : name.includes(p) ? 2 : 3))),
+      ...phrases.flatMap((p, i) =>
+        [clean(e.name), clean(e.nameEn)].map((name) => (name === p ? 0 : name.startsWith(p) ? 1 : name.includes(p) ? 2 : 3) + i * 0.5),
+      ),
     )
   return found
     .map((e) => ({ e, r: rank(e) }))
