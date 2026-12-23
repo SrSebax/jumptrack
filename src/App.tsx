@@ -1,6 +1,7 @@
-import { CalendarDays, ChevronRight, Dumbbell, House, Timer } from 'lucide-react'
+import { CalendarDays, ChartColumn, ChevronRight, Dumbbell, House, Timer } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { RecoverTraining } from './components/RecoverTraining'
 import { useActiveWorkout } from './gym/store'
 import { useCloud, useLoginSkipped } from './lib/cloud'
 import { useReminderSync } from './lib/reminder'
@@ -8,6 +9,7 @@ import { useStreakGuard } from './lib/streakGuard'
 import { useWidgetSync } from './lib/widget'
 import { Calendar } from './screens/Calendar'
 import { Home } from './screens/Home'
+import { Progress } from './screens/Progress'
 import { Rewards } from './screens/Rewards'
 import { SettingsScreen } from './screens/Settings'
 import { SeriesSetup } from './screens/SeriesSetup'
@@ -28,6 +30,7 @@ const TABS = [
   { to: '/series', label: 'Entrenar', icon: Timer },
   { to: '/gym', label: 'Rutinas', icon: Dumbbell },
   { to: '/calendar', label: 'Calendario', icon: CalendarDays },
+  { to: '/progress', label: 'Progreso', icon: ChartColumn },
 ]
 
 /** Aviso de entrenamiento de gimnasio en curso, encima de las pestañas (menos en la de Rutinas, que ya lo muestra). */
@@ -78,12 +81,14 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <RecoverTraining />
       <Routes>
         <Route element={<TabLayout />}>
           <Route index element={<Home />} />
           <Route path="series" element={<SeriesSetup />} />
           <Route path="gym" element={<GymHome />} />
           <Route path="calendar" element={<Calendar />} />
+          <Route path="progress" element={<Progress />} />
         </Route>
         <Route path="gym/workout" element={<ActiveWorkout />} />
         <Route path="gym/routine/:id" element={<RoutineEditor />} />

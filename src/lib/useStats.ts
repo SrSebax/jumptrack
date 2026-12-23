@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Workout } from '../db'
 import type { GymSession } from '../gym/model'
 import { todayEpochDay, weekStart } from './dates'
+import { validBestMinute } from './records'
 import { wallet } from './rewards'
 import { bestStreak, currentStreakRange } from './streaks'
 
@@ -70,7 +71,7 @@ export function useStats(): Stats {
     today,
     todayJumps: dailyTotals.get(today) ?? 0,
     weekJumps: (workouts ?? []).filter((w) => w.epochDay >= weekStart(today)).reduce((sum, w) => sum + w.jumps, 0),
-    bestMinute: Math.max(0, ...(workouts ?? []).map((w) => w.bestMinute ?? 0)),
+    bestMinute: Math.max(0, ...(workouts ?? []).map(validBestMinute)),
     trainedDays,
     gymDays,
     restDays,

@@ -1,5 +1,6 @@
 import { Dexie, type EntityTable, type Table } from 'dexie'
 import type { GymSession, Routine } from './gym/model'
+import { fromEpochDay } from './lib/dates'
 
 export type GoalType = 'JUMPS' | 'TIME'
 
@@ -19,6 +20,10 @@ export interface Workout {
   goalValue: number
   /** Máximo de saltos en 60 s seguidos de tiempo activo. Ausente en entrenamientos antiguos. */
   bestMinute?: number
+  /** El mejor minuto se descartó a mano (la cámara contó de más): no cuenta como récord. */
+  ignoreBestMinute?: boolean
+  /** Cómo se registró: con cronómetro y sin cámara, o a mano después. Ausente = contado con la cámara. */
+  source?: 'timer' | 'manual'
   /** Saltos y tiempo de cada serie completada (solo modo series). */
   setDetails?: SetDetail[]
   /** Última edición manual (epoch millis), para resolver conflictos al sincronizar. */
@@ -85,9 +90,29 @@ db.version(5).stores({
   gymSessions: '&id, epochDay',
 })
 
-/** Corrige los saltos de un entrenamiento (la cámara a veces cuenta de más o de menos). */
-export function updateWorkoutJumps(id: number, jumps: number): Promise<unknown> {
-  return db.workouts.update(id, { jumps, updatedAt: Date.now() })
+/** Corrige un entrenamiento (la cámara a veces cuenta de más o de menos). */
+export function updateWorkout(id: number, changes: Pick<Workout, 'jumps' | 'durationMs' | 'ignoreBestMinute'>): Promise<unknown> {
+  return db.workouts.update(id, { ...changes, updatedAt: Date.now() })
+}
+
+/** Registra un entrenamiento hecho sin la app, a la hora actual del día indicado. */
+export function addManualWorkout(entry: Pick<Workout, 'epochDay' | 'jumps' | 'durationMs'>): Promise<number> {
+  return db.transaction('rw', db.workouts, db.deletedWorkouts, async () => {
+    const now = new Date()
+    let startedAt = fromEpochDay(entry.epochDay).setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds())
+    // startedAt identifica el entrenamiento en la nube: no puede repetirse, ni coincidir con uno borrado.
+    while ((await db.workouts.where('startedAt').equals(startedAt).count()) > 0 || (await db.deletedWorkouts.get(startedAt))) startedAt++
+    return db.workouts.add({
+      ...entry,
+      startedAt,
+      setsCompleted: 0,
+      setsPlanned: 0,
+      goalType: null,
+      goalValue: 0,
+      source: 'manual',
+      updatedAt: Date.now(),
+    })
+  })
 }
 
 export function deleteWorkout(workout: Workout): Promise<unknown> {

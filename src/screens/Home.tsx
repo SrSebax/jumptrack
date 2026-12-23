@@ -1,7 +1,9 @@
-import { CalendarRange, Check, ChevronRight, CloudOff, Flame, Gem, Heart, ListOrdered, Moon, Play, Settings, Trophy, Zap } from 'lucide-react'
+import { CalendarRange, Check, ChevronRight, CloudOff, Flame, Gem, Heart, ListOrdered, Moon, PencilLine, Play, Settings, Timer, Trophy, Zap } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { ProgressRing } from '../components/ProgressRing'
+import { LogWorkoutDialog } from '../components/WorkoutDialog'
 import { signInWithGoogle, useCloud } from '../lib/cloud'
 import { fromEpochDay, weekStart } from '../lib/dates'
 import { formatDate, formatNumber, pluralDays } from '../lib/format'
@@ -15,6 +17,7 @@ export function Home() {
   const stats = useStats()
   const dailyGoal = useDailyGoal()
   const navigate = useNavigate()
+  const [logging, setLogging] = useState(false)
   const { ready, user } = useCloud()
   const firstName = user?.name?.split(' ')[0]
   const monday = weekStart(stats.today)
@@ -141,6 +144,27 @@ export function Home() {
           </span>
         </button>
       </div>
+      <div className="row start-buttons">
+        <button className="start-btn" onClick={() => navigate(`/training?${configToSearch({ ...FREE_MODE, camera: false })}`)}>
+          <span className="start-icon">
+            <Timer size={20} />
+          </span>
+          <span>
+            <strong>Reloj</strong>
+            <small>Sin cámara</small>
+          </span>
+        </button>
+        <button className="start-btn" onClick={() => setLogging(true)}>
+          <span className="start-icon">
+            <PencilLine size={20} />
+          </span>
+          <span>
+            <strong>A mano</strong>
+            <small>Ya salté</small>
+          </span>
+        </button>
+      </div>
+      {logging && <LogWorkoutDialog day={stats.today} onClose={() => setLogging(false)} />}
     </main>
   )
 }

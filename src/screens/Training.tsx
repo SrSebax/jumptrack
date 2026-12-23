@@ -2,6 +2,7 @@ import { CalendarCheck, Gauge, Pause, Play, SkipForward, Square, Timer } from 'l
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { JumpsDialog } from '../components/JumpsDialog'
 import { JumperIllustration } from '../components/JumperIllustration'
 import { PoseCamera } from '../components/PoseCamera'
 import { keepScreenOn, pushBackHandler } from '../lib/device'
@@ -21,20 +22,24 @@ export function Training() {
 
   useEffect(() => {
     session.start()
+    if (!config.camera) session.begin()
     keepScreenOn(true)
     return () => {
       session.stop()
       keepScreenOn(false)
     }
-  }, [session])
+  }, [session, config])
 
-  useEffect(() => pushBackHandler(() => setConfirmFinish(true)), [])
+  // Con el conteo pendiente, "atrás" no hace nada: hay que guardar o descartar.
+  const counting = s.phase === 'counting'
+  useEffect(() => pushBackHandler(() => !counting && setConfirmFinish(true)), [counting])
 
   useEffect(() => {
     if (s.savedId !== null) navigate(`/summary/${s.savedId}`, { replace: true, state: { fromTraining: true } })
     else if (s.discarded) navigate(-1)
   }, [s.savedId, s.discarded, navigate])
 
+  const tapSets = !config.camera && config.goalType === 'JUMPS'
   const paused = s.phase === 'paused'
   const shown = paused ? s.pausedFrom : s.phase
   const goalText = !session.isSeries
@@ -51,17 +56,21 @@ export function Training() {
           <h2>{goalText}</h2>
         </div>
         <span className="chip">
-          <i className={s.phase === 'waiting' ? 'off' : 'live'} />
-          Cámara activa
+          <i className={!config.camera || s.phase === 'waiting' ? 'off' : 'live'} />
+          {config.camera ? 'Cámara activa' : 'Sin cámara'}
         </span>
       </header>
 
       <section className="view-card">
         <JumperIllustration />
-        <PoseCamera facingMode="user" onPose={session.onPose} onReady={session.begin} />
-        <span className="view-label">
-          {s.phase === 'waiting' || s.bodyDetected ? 'Vista de cámara' : 'Aléjate: que se vea tu cuerpo entero'}
-        </span>
+        {config.camera && (
+          <>
+            <PoseCamera facingMode="user" onPose={session.onPose} onReady={session.begin} />
+            <span className="view-label">
+              {s.phase === 'waiting' || s.bodyDetected ? 'Vista de cámara' : 'Aléjate: que se vea tu cuerpo entero'}
+            </span>
+          </>
+        )}
       </section>
 
       <MainDisplay s={s} session={session} paused={paused} shown={shown} />
@@ -74,7 +83,7 @@ export function Training() {
         </div>
         <div className="tile center">
           <Gauge size={16} className="tile-icon" />
-          <strong>{jumpsPerMinute(s.totalJumps, s.activeMs)}</strong>
+          <strong>{config.camera ? jumpsPerMinute(s.totalJumps, s.activeMs) : '—'}</strong>
           <span className="muted">Saltos/min</span>
         </div>
         <div className="tile center">
@@ -85,19 +94,19 @@ export function Training() {
       </div>
 
       <div className="training-controls">
-        <ControlButton label="Terminar" onClick={() => setConfirmFinish(true)} disabled={s.phase === 'finished'}>
+        <ControlButton label="Terminar" onClick={() => setConfirmFinish(true)} disabled={s.phase === 'finished' || counting}>
           <Square size={18} fill="currentColor" />
         </ControlButton>
         <ControlButton
           label={paused ? 'Reanudar' : 'Pausar'}
           primary
           onClick={session.togglePause}
-          disabled={s.phase === 'waiting' || s.phase === 'finished'}
+          disabled={s.phase === 'waiting' || s.phase === 'finished' || counting}
         >
           {paused ? <Play size={34} fill="currentColor" /> : <Pause size={34} fill="currentColor" />}
         </ControlButton>
         <ControlButton
-          label="Sig. serie"
+          label={tapSets && session.isSeries && shown !== 'rest' ? 'Serie lista' : 'Sig. serie'}
           onClick={session.nextSet}
           disabled={!session.isSeries || (s.phase !== 'active' && s.phase !== 'rest')}
         >
@@ -108,7 +117,7 @@ export function Training() {
       {confirmFinish && (
         <ConfirmDialog
           title="¿Terminar entrenamiento?"
-          message={s.totalJumps > 0 ? `Se guardarán ${formatNumber(s.totalJumps)} saltos.` : 'No hay saltos registrados, no se guardará nada.'}
+          message={!config.camera ? 'Ahora pones cuántos saltos hiciste.' : s.totalJumps > 0 ? `Se guardarán ${formatNumber(s.totalJumps)} saltos.` : 'No hay saltos registrados, no se guardará nada.'}
           confirmLabel="Terminar"
           cancelLabel="Seguir"
           onCancel={() => setConfirmFinish(false)}
@@ -116,6 +125,16 @@ export function Training() {
             setConfirmFinish(false)
             session.finish()
           }}
+        />
+      )}
+      {counting && (
+        <JumpsDialog
+          title="¿Cuántos saltos hiciste?"
+          message={`Saltaste durante ${formatClock(s.activeMs)}.`}
+          initial={s.totalJumps}
+          discardLabel="No guardar"
+          onSave={session.save}
+          onDiscard={session.discard}
         />
       )}
     </main>
@@ -142,7 +161,7 @@ function MainDisplay({
 
   if (s.phase === 'waiting') {
     value = '0'
-    label = 'Preparando cámara…'
+    label = config.camera ? 'Preparando cámara…' : 'Prepárate'
   } else if (shown === 'ready') {
     value = String(Math.ceil(s.countdownMs / 1000))
     label = 'Prepárate'
@@ -150,6 +169,20 @@ function MainDisplay({
     value = formatClock(s.restRemainingMs + 999)
     label = `Descanso · sigue la serie ${s.setsCompleted + 1}`
     progress = 1 - s.restRemainingMs / s.restTotalMs
+  } else if (!config.camera) {
+    // Sin conteo automático, el número grande es el tiempo.
+    if (!session.isSeries) {
+      value = formatClock(s.activeMs)
+      label = 'tiempo saltando'
+    } else if (config.goalType === 'JUMPS') {
+      value = formatClock(s.setElapsedMs)
+      label = `Haz ${formatNumber(config.goalValue)} saltos y toca "Serie lista"`
+    } else {
+      const goalMs = config.goalValue * 1000
+      value = formatClock(goalMs - s.setElapsedMs + 999)
+      label = 'para terminar la serie'
+      progress = s.setElapsedMs / goalMs
+    }
   } else if (session.isSeries) {
     value = String(s.setJumps)
     if (config.goalType === 'JUMPS') {
@@ -166,7 +199,7 @@ function MainDisplay({
   }
 
   return (
-    <div className={`main-display${rest ? ' rest' : ''}`}>
+    <div className={`main-display${rest ? ' rest' : ''}${config.camera || shown === 'ready' ? '' : ' clock'}`}>
       {rest ? (
         <div className="rest-adjust">
           <button className="step-btn" onClick={() => session.adjustRest(-5)} aria-label="Restar 5 segundos de descanso">

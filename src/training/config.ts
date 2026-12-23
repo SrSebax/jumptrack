@@ -7,9 +7,11 @@ export interface TrainingConfig {
   /** Saltos por serie o segundos por serie según goalType. */
   goalValue: number
   restSeconds: number
+  /** false = solo cronómetro: los saltos se ponen al terminar. */
+  camera: boolean
 }
 
-export const FREE_MODE: TrainingConfig = { sets: 0, goalType: 'JUMPS', goalValue: 100, restSeconds: 30 }
+export const FREE_MODE: TrainingConfig = { sets: 0, goalType: 'JUMPS', goalValue: 100, restSeconds: 30, camera: true }
 
 export function configToSearch(c: TrainingConfig): string {
   return new URLSearchParams({
@@ -17,6 +19,7 @@ export function configToSearch(c: TrainingConfig): string {
     goal: c.goalType,
     value: String(c.goalValue),
     rest: String(c.restSeconds),
+    camera: c.camera ? '1' : '0',
   }).toString()
 }
 
@@ -30,6 +33,7 @@ export function configFromSearch(params: URLSearchParams): TrainingConfig {
     goalType: params.get('goal') === 'TIME' ? 'TIME' : 'JUMPS',
     goalValue: Math.max(1, int('value', 100)),
     restSeconds: int('rest', 30),
+    camera: params.get('camera') !== '0',
   }
 }
 

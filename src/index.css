@@ -143,7 +143,10 @@ h2 {
   text-transform: uppercase;
 }
 
-/* Entrada suave de cada bloque de la pantalla. */
+/* Entrada suave de cada bloque de la pantalla.
+   Solo "backwards": con "both" el transform queda fijo al terminar y cada bloque
+   se vuelve contenedor de sus hijos position: fixed (menús, selector), que
+   quedan recortados dentro del bloque en vez de cubrir la pantalla. */
 @keyframes rise {
   from {
     opacity: 0;
@@ -152,7 +155,7 @@ h2 {
 }
 
 .screen > * {
-  animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 .screen > :nth-child(2) {
@@ -260,7 +263,7 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-width: 72px;
+  min-width: 62px;
   color: var(--muted);
   text-decoration: none;
   font-size: 12px;
@@ -1039,6 +1042,10 @@ button:disabled {
   text-shadow: none;
 }
 
+.main-display.clock:not(.rest) .big-counter {
+  font-size: min(88px, 21vw);
+}
+
 .main-display.rest .big-counter {
   text-shadow: none;
   color: var(--text);
@@ -1308,6 +1315,21 @@ button:disabled {
   outline: none;
   border-color: var(--lime);
   box-shadow: 0 0 0 4px rgb(212 242 92 / 0.15);
+}
+
+.edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.edit-time {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
 .counter-label {
@@ -1759,6 +1781,220 @@ button:disabled {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.date-input {
+  min-height: 56px;
+  font-size: 20px;
+}
+
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--text-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.check-field input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent-ring);
+}
+
+/* ---------- Progreso ---------- */
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.chart-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chart-head strong {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.chart-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 140px;
+  border-bottom: 1px solid var(--outline);
+}
+
+.chart-plot.line {
+  border-top: 1px solid var(--outline);
+}
+
+.chart-bar {
+  flex: 1;
+  max-width: 24px;
+  margin: 0 auto;
+  border-inline: 3px solid transparent;
+  border-radius: 7px 7px 0 0;
+  background: var(--accent-ring) padding-box;
+  opacity: 0.45;
+  transition: height 0.3s, opacity 0.2s;
+}
+
+.chart-bar.selected {
+  opacity: 1;
+}
+
+.chart-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chart-plot polyline {
+  fill: none;
+  stroke: var(--accent-ring);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-ring);
+  transform: translate(-50%, -50%);
+}
+
+.chart-dot.selected {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--surface);
+}
+
+.chart-cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--outline);
+}
+
+.chart-scale {
+  position: absolute;
+  left: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chart-scale.top {
+  top: 2px;
+}
+
+.chart-scale.bottom {
+  bottom: 2px;
+}
+
+.chart-hits {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.chart-hits button {
+  flex: 1;
+}
+
+.chart-axis {
+  display: flex;
+  height: 16px;
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chart-axis span {
+  flex: 1;
+  width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.record-list {
+  padding-block: 6px;
+}
+
+.record-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.record-row + .record-row {
+  border-top: 1px solid var(--card-border);
+}
+
+.record-row svg {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.record-row span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.record-row small {
+  font-size: 13px;
+}
+
+.record-row strong {
+  text-align: right;
+}
+
+.record-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--lime-grad);
+  border-color: transparent;
+  color: var(--on-lime);
+  box-shadow: var(--glow-lime);
+}
+
+.record-banner svg {
+  flex: none;
+}
+
+.record-banner div {
+  display: flex;
+  flex-direction: column;
+}
+
+.record-banner strong {
+  font-size: 18px;
+  font-weight: 800;
 }
 
 /* ---------- Gimnasio ---------- */

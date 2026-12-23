@@ -1,13 +1,14 @@
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
-import { db, type SetDetail } from '../db'
-import { syncCloud } from '../lib/cloud'
+import type { SetDetail } from '../db'
 import { todayEpochDay } from '../lib/dates'
 import { bestInWindow } from '../lib/records'
 import { speak } from '../lib/voice'
 import { JumpDetector } from '../pose/jumpDetector'
 import type { TrainingConfig } from './config'
+import { clearDraft, saveWorkout, writeDraft, type WorkoutDraft } from './draft'
 
-export type Phase = 'waiting' | 'ready' | 'active' | 'paused' | 'rest' | 'finished'
+/** counting: sin cámara, terminó y falta poner cuántos saltos fueron. */
+export type Phase = 'waiting' | 'ready' | 'active' | 'paused' | 'rest' | 'counting' | 'finished'
 
 export interface TrainingState {
   phase: Phase
@@ -32,6 +33,9 @@ const TICK_MS = 100
 const COUNTDOWN_MS = 4_000
 const ANNOUNCE_EVERY = 50
 const MAX_REST_MS = 600_000
+const DRAFT_EVERY_MS = 2_000
+/** Sin cámara no se sabe si hubo saltos: menos que esto se toma como un inicio por error. */
+const MIN_TIMER_DRAFT_MS = 5_000
 
 /**
  * Máquina de estados del entrenamiento, independiente de React.
@@ -63,6 +67,7 @@ export class TrainingSession {
   private readonly setDetails: SetDetail[] = []
   private timer: ReturnType<typeof setInterval> | null = null
   private lastTick = 0
+  private lastDraft = 0
 
   constructor(config: TrainingConfig) {
     this.config = config
@@ -96,7 +101,7 @@ export class TrainingSession {
     this.timer = null
   }
 
-  /** La cámara y el detector están listos: empieza la cuenta regresiva. */
+  /** La cámara y el detector están listos (o no se usa cámara): empieza la cuenta regresiva. */
   begin = () => {
     if (this.state.phase !== 'waiting') return
     speak('Prepárate', true)
@@ -128,7 +133,12 @@ export class TrainingSession {
   /** "Sig. serie": da por terminada la serie actual, o salta el descanso. */
   nextSet = () => {
     if (this.state.phase === 'rest') this.startNextSet()
-    else if (this.state.phase === 'active' && this.isSeries) this.completeSet()
+    else if (this.state.phase === 'active' && this.isSeries) {
+      const { camera, goalType, goalValue } = this.config
+      // Sin cámara, marcar la serie como lista significa que se hicieron todos sus saltos.
+      if (!camera && goalType === 'JUMPS') this.set({ setJumps: goalValue, totalJumps: this.state.totalJumps + goalValue })
+      this.completeSet()
+    }
   }
 
   /** Suma o resta segundos al descanso en curso (también en pausa). Si llega a 0, empieza la serie. */
@@ -142,30 +152,57 @@ export class TrainingSession {
 
   finish = () => {
     const s = this.state
-    if (s.phase === 'finished') return
-    this.set({ phase: 'finished' })
+    if (s.phase === 'finished' || s.phase === 'counting') return
+    if (!this.config.camera) {
+      speak('Entrenamiento terminado', true)
+      this.set({ phase: 'counting', pausedFrom: null })
+      this.saveDraft()
+      return
+    }
     if (s.totalJumps === 0) {
-      this.set({ discarded: true })
+      this.discard()
       return
     }
     speak(`Entrenamiento terminado. ${s.totalJumps} saltos`, true)
-    void db.workouts
-      .add({
-        startedAt: this.startedAt,
-        epochDay: todayEpochDay(),
-        durationMs: s.activeMs,
-        jumps: s.totalJumps,
-        setsCompleted: s.setsCompleted,
-        setsPlanned: this.config.sets,
-        goalType: this.isSeries ? this.config.goalType : null,
-        goalValue: this.isSeries ? this.config.goalValue : 0,
-        bestMinute: bestInWindow(this.jumpTimes, 60_000),
-        setDetails: this.isSeries ? this.setDetails : undefined,
-      })
-      .then((id) => {
-        this.set({ savedId: id })
-        void syncCloud()
-      })
+    this.save(s.totalJumps)
+  }
+
+  /** Guarda el entrenamiento con [jumps] saltos en total. */
+  save = (jumps: number) => {
+    if (this.state.phase === 'finished') return
+    this.set({ phase: 'finished', totalJumps: jumps })
+    void saveWorkout(this.toWorkout()).then((id) => this.set({ savedId: id }))
+  }
+
+  discard = () => {
+    clearDraft(this.startedAt)
+    this.set({ phase: 'finished', discarded: true })
+  }
+
+  private toWorkout(): WorkoutDraft {
+    const s = this.state
+    const { camera, goalType, goalValue, sets } = this.config
+    return {
+      startedAt: this.startedAt,
+      epochDay: todayEpochDay(),
+      durationMs: s.activeMs,
+      jumps: s.totalJumps,
+      setsCompleted: s.setsCompleted,
+      setsPlanned: sets,
+      goalType: this.isSeries ? goalType : null,
+      goalValue: this.isSeries ? goalValue : 0,
+      // Sin cámara no se sabe cuándo fue cada salto, ni cuántos hubo en cada serie por tiempo.
+      ...(camera ? { bestMinute: bestInWindow(this.jumpTimes, 60_000) } : { source: 'timer' as const }),
+      ...(this.isSeries && (camera || goalType === 'JUMPS') ? { setDetails: this.setDetails } : {}),
+    }
+  }
+
+  /** Por si el sistema cierra la app a mitad del entrenamiento. */
+  private saveDraft() {
+    const s = this.state
+    if (s.totalJumps === 0 && (this.config.camera || s.activeMs < MIN_TIMER_DRAFT_MS)) return
+    this.lastDraft = performance.now()
+    writeDraft(this.toWorkout())
   }
 
   private tick() {
@@ -187,9 +224,12 @@ export class TrainingSession {
         break
       }
       case 'active': {
-        const setElapsedMs = s.setElapsedMs + dt
-        this.set({ activeMs: s.activeMs + dt, setElapsedMs })
         const { goalType, goalValue } = this.config
+        // Si el reloj se atrasó (app en segundo plano), una serie por tiempo no puede durar más que su meta.
+        const step = this.isSeries && goalType === 'TIME' ? Math.min(dt, goalValue * 1000 - s.setElapsedMs) : dt
+        const setElapsedMs = s.setElapsedMs + step
+        this.set({ activeMs: s.activeMs + step, setElapsedMs })
+        if (now - this.lastDraft >= DRAFT_EVERY_MS) this.saveDraft()
         if (this.isSeries && goalType === 'TIME' && setElapsedMs >= goalValue * 1000) this.completeSet()
         break
       }
@@ -232,6 +272,7 @@ export class TrainingSession {
       const restMs = this.config.restSeconds * 1000
       this.set({ setsCompleted: done, phase: 'rest', restRemainingMs: restMs, restTotalMs: restMs })
     }
+    if (done < this.config.sets) this.saveDraft()
   }
 
   private startNextSet() {

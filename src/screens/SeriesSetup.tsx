@@ -20,6 +20,7 @@ export function SeriesSetup() {
     goalType: s.goalType,
     goalValue: s.goalType === 'JUMPS' ? s.goalJumps : s.goalSeconds,
     restSeconds: s.restSeconds,
+    camera: s.camera,
   }
   const plan = estimatePlan(config)
 
@@ -76,6 +77,22 @@ export function SeriesSetup() {
           onPlus={() => update({ restSeconds: clamp(s.restSeconds + 5, 0, 600) })}
         />
 
+        <p className="field-label">Conteo de saltos</p>
+        <Segmented<boolean>
+          options={[
+            { value: true, label: 'Con cámara' },
+            { value: false, label: 'Sin cámara' },
+          ]}
+          value={s.camera}
+          onChange={(camera) => update({ camera })}
+        />
+        {!s.camera && (
+          <p className="muted small">
+            {s.goalType === 'JUMPS'
+              ? 'Tú cuentas: toca "Serie lista" al completar cada serie.'
+              : 'La app lleva el tiempo y al terminar pones cuántos saltos hiciste.'}
+          </p>
+        )}
       </div>
 
       <div className="plan-summary">

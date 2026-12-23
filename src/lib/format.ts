@@ -22,6 +22,10 @@ export function jumpsPerMinute(jumps: number, ms: number): number {
   return ms < 1000 ? 0 : Math.round((jumps * 60_000) / ms)
 }
 
+export function isValidJumps(jumps: number): boolean {
+  return Number.isInteger(jumps) && jumps > 0 && jumps <= 100_000
+}
+
 export function pluralDays(n: number): string {
   return n === 1 ? '1 día' : `${n} días`
 }

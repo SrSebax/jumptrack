@@ -5,14 +5,14 @@
 # JumpTrack
 
 **Cuenta tus saltos de cuerda con la cámara del celular.**
-Sin tocar la pantalla, sin internet, sin cuentas.
+Sin tocar la pantalla, sin internet y con cuenta opcional.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose-0097A7?logo=google&logoColor=white)
-![Offline](https://img.shields.io/badge/100%25-offline-d4f25c)
+![Offline](https://img.shields.io/badge/funciona-offline-d4f25c)
 
 </div>
 
@@ -27,18 +27,23 @@ Sin tocar la pantalla, sin internet, sin cuentas.
 | 🔁 **Modo series** | Elige series, meta por saltos o por tiempo y descanso con cuenta regresiva. |
 | ⏱️ **Modo libre** | Un toque en **Libre** y a saltar, sin metas. |
 | 🔥 **Rachas** | Racha actual, mejor racha y calendario con los días entrenados. |
+| ⏲️ **Sin cámara** | Salta con cronómetro, libre o por series, y pon los saltos al terminar. |
+| ✍️ **Registro a mano** | Anota lo que saltaste sin la app, de hoy o de días pasados. También suma puntos y racha. |
+| 📈 **Progreso** | Saltos y velocidad por semana o por mes, y tus récords con fecha. |
+| 🛟 **Recuperación** | Si el sistema cierra la app a mitad del entrenamiento, al abrirla puedes guardar lo que llevabas. |
 | 📊 **Resumen** | Total, tiempo, saltos por minuto, récord en 1 minuto y velocidad de cada serie. |
 | 🌙 **Hecha para entrenar** | Modo oscuro, botones grandes y pantalla siempre encendida. |
-| 🔒 **Privada** | Las imágenes se procesan en el teléfono y nunca se guardan. Los datos viven solo en tu dispositivo. |
+| 🔒 **Privada** | Las imágenes se procesan en el teléfono y nunca se guardan. Sin cuenta, los entrenamientos viven solo en tu dispositivo; si inicias sesión con Google, se respaldan en la nube (Firebase). |
 
 ## 📱 Pantallas
 
-- **Inicio**: saltos de hoy frente a tu meta diaria, racha de la semana, récord en 1 minuto y accesos a *Libre* y *Series*.
+- **Inicio**: saltos de hoy frente a tu meta diaria, racha de la semana, récord en 1 minuto y accesos a *Libre*, *Series*, *Reloj* (sin cámara) y *A mano*.
 - **Entrenar por series**: configura el plan y ve una estimación del total ("1.000 saltos · ~12 min").
 - **Entrenamiento**: vista de cámara, contador gigante, progreso de la serie, cronómetro, saltos/min y total del día.
 - **Resumen**: resultados del entrenamiento con la velocidad de cada serie.
 - **Calendario**: días de la racha, días entrenados y el detalle de cada día.
-- **Ajustes**: meta diaria de saltos.
+- **Progreso**: gráficas de 12 semanas o 12 meses y récords personales.
+- **Ajustes**: cuenta, apariencia, meta diaria, días de descanso y recordatorio.
 
 ## 🚀 Empezar
 
@@ -97,7 +102,7 @@ npm run android:open
 
 ```text
 src/
-├── screens/        Inicio, Series, Entrenamiento, Resumen, Calendario, Ajustes
+├── screens/        Inicio, Series, Entrenamiento, Resumen, Calendario, Progreso, Ajustes
 ├── components/     Cámara con detección, stepper, selector, diálogo…
 ├── training/       Máquina de estados del entrenamiento y configuración
 ├── pose/           Carga de MediaPipe y detector de saltos
@@ -112,7 +117,7 @@ android/            Proyecto nativo de Capacitor
 
 - **UI:** React 19 + TypeScript, Vite, React Router, Lucide icons
 - **Visión:** MediaPipe Tasks Vision (Pose Landmarker lite, GPU con respaldo en CPU)
-- **Datos:** IndexedDB con Dexie y consultas en vivo
+- **Datos:** IndexedDB con Dexie y consultas en vivo; respaldo opcional en Firebase (Auth y Firestore)
 - **Nativo:** Capacitor 8 (texto a voz, pantalla encendida y botón atrás de Android)
 - **Tipografías:** Manrope y Space Grotesk, incluidas en la app
 

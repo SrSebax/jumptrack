@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight, Heart, Moon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, Moon, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { LogWorkoutDialog } from '../components/WorkoutDialog'
 import { fromEpochDay, toEpochDay } from '../lib/dates'
 import { formatClock, formatDate, formatNumber } from '../lib/format'
 import { restsInWeek, setRestDay, useRestDaysPerWeek } from '../lib/rewards'
@@ -16,6 +17,7 @@ export function Calendar() {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
   })
+  const [logging, setLogging] = useState(false)
   const [selected, setSelected] = useState(stats.today)
 
   const year = month.getFullYear()
@@ -131,7 +133,7 @@ export function Calendar() {
             </p>
             <strong>Total: {formatNumber(dayJumps)} saltos</strong>
           </div>
-          <span className="day-time">{formatClock(dayDurationMs)}</span>
+          {dayDurationMs > 0 && <span className="day-time">{formatClock(dayDurationMs)}</span>}
         </section>
       )}
 
@@ -178,13 +180,20 @@ export function Calendar() {
             <div>
               <p className="muted">{formatDate(new Date(w.startedAt), { hour: '2-digit', minute: '2-digit' })}</p>
               <strong>
-                {formatNumber(w.jumps)} saltos · {w.setsPlanned === 0 ? 'libre' : `${w.setsCompleted} series`}
+                {formatNumber(w.jumps)} saltos · {w.source === 'manual' ? 'a mano' : w.setsPlanned === 0 ? 'libre' : `${w.setsCompleted} series`}
               </strong>
             </div>
-            <span className="day-time">{formatClock(w.durationMs)}</span>
+            {w.durationMs > 0 && <span className="day-time">{formatClock(w.durationMs)}</span>}
           </button>
         ))
       )}
+
+      {selected <= stats.today && (
+        <button className="btn btn-outline" onClick={() => setLogging(true)}>
+          <Plus size={18} /> Registrar saltos de este día
+        </button>
+      )}
+      {logging && <LogWorkoutDialog day={selected} onClose={() => setLogging(false)} />}
     </main>
   )
 }

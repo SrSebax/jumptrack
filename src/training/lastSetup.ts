@@ -8,9 +8,10 @@ export interface SetupState {
   goalJumps: number
   goalSeconds: number
   restSeconds: number
+  camera: boolean
 }
 
-const DEFAULTS: SetupState = { sets: 5, goalType: 'JUMPS', goalJumps: 200, goalSeconds: 60, restSeconds: 45 }
+const DEFAULTS: SetupState = { sets: 5, goalType: 'JUMPS', goalJumps: 200, goalSeconds: 60, restSeconds: 45, camera: true }
 
 /** Última configuración usada (comodidad por dispositivo; si falla se usan los valores por defecto). */
 export function loadLastSetup(): SetupState {

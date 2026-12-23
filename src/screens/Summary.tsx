@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Flame, Gauge, Gem, Layers, Pencil, Timer, Trash2 } from 'lucide-react'
+import { Check, Flame, Gauge, Gem, Layers, Pencil, Timer, Trash2, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { db, deleteWorkout, updateWorkoutJumps, type Workout } from '../db'
+import { EditWorkoutDialog } from '../components/WorkoutDialog'
+import { db, deleteWorkout, updateWorkout, type Workout } from '../db'
 import { syncCloud } from '../lib/cloud'
 import { formatClock, formatDate, formatMinSec, formatNumber, jumpsPerMinute, pluralDays } from '../lib/format'
+import { brokenRecords, validBestMinute } from '../lib/records'
 import { workoutPoints } from '../lib/rewards'
 import { useStats } from '../lib/useStats'
 
@@ -14,8 +16,10 @@ export function Summary() {
   const navigate = useNavigate()
   const fromTraining = (useLocation().state as { fromTraining?: boolean } | null)?.fromTraining
   const workout = useLiveQuery(() => db.workouts.get(Number(id)), [id])
-  const { currentStreak } = useStats()
+  const { currentStreak, loaded, workouts, dailyTotals } = useStats()
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
+
+  const broken = fromTraining && loaded && workout ? brokenRecords(workout, workouts) : null
 
   return (
     <main className="screen summary">
@@ -42,6 +46,13 @@ export function Summary() {
             )}
           </header>
 
+          {broken?.minute && (
+            <RecordBanner title="¡Nuevo mejor minuto!" detail={`${formatNumber(validBestMinute(workout))} saltos en 60 segundos`} />
+          )}
+          {broken?.day && (
+            <RecordBanner title="¡Tu mejor día!" detail={`${formatNumber(dailyTotals.get(workout.epochDay) ?? workout.jumps)} saltos en un día`} />
+          )}
+
           <section className="card summary-total">
             <div className="summary-jumps">{formatNumber(workout.jumps)}</div>
             <span className="muted">saltos en total</span>
@@ -50,17 +61,17 @@ export function Summary() {
           <div className="stat-tiles">
             <div className="tile center">
               <Timer size={18} className="tile-icon" />
-              <strong>{formatClock(workout.durationMs)}</strong>
+              <strong>{workout.durationMs > 0 ? formatClock(workout.durationMs) : '—'}</strong>
               <span className="muted">Tiempo</span>
             </div>
             <div className="tile center">
               <Gauge size={18} className="tile-icon" />
-              <strong>{jumpsPerMinute(workout.jumps, workout.durationMs)}</strong>
+              <strong>{workout.durationMs > 0 ? jumpsPerMinute(workout.jumps, workout.durationMs) : '—'}</strong>
               <span className="muted">Saltos/min</span>
             </div>
             <div className="tile center">
               <Layers size={18} className="tile-icon" />
-              <strong>{workout.setsPlanned === 0 ? 'Libre' : `${workout.setsCompleted}/${workout.setsPlanned}`}</strong>
+              <strong>{workout.source === 'manual' ? 'Manual' : workout.setsPlanned === 0 ? 'Libre' : `${workout.setsCompleted}/${workout.setsPlanned}`}</strong>
               <span className="muted">Series</span>
             </div>
           </div>
@@ -69,7 +80,7 @@ export function Summary() {
 
           <div className="summary-edit">
             <button className="btn btn-outline" onClick={() => setDialog('edit')}>
-              <Pencil size={18} /> Corregir saltos
+              <Pencil size={18} /> Corregir
             </button>
             <button className="btn btn-outline danger-text" onClick={() => setDialog('delete')}>
               <Trash2 size={18} /> Borrar
@@ -77,12 +88,12 @@ export function Summary() {
           </div>
 
           {dialog === 'edit' && (
-            <EditJumpsDialog
-              initial={workout.jumps}
+            <EditWorkoutDialog
+              workout={workout}
               onCancel={() => setDialog(null)}
-              onSave={(jumps) => {
+              onSave={(changes) => {
                 setDialog(null)
-                void updateWorkoutJumps(workout.id, jumps).then(() => syncCloud())
+                void updateWorkout(workout.id, changes).then(() => syncCloud())
               }}
             />
           )}
@@ -124,6 +135,18 @@ export function Summary() {
   )
 }
 
+function RecordBanner({ title, detail }: { title: string; detail: string }) {
+  return (
+    <section className="card record-banner">
+      <Trophy size={28} />
+      <div>
+        <strong>{title}</strong>
+        <span>{detail}</span>
+      </div>
+    </section>
+  )
+}
+
 /** Barras por serie: tiempo de cada una (meta por saltos) o saltos de cada una (meta por tiempo). */
 function SetBreakdown({ workout }: { workout: Workout }) {
   const sets = workout.setDetails ?? []
@@ -153,37 +176,5 @@ function SetBreakdown({ workout }: { workout: Workout }) {
         )
       })}
     </section>
-  )
-}
-
-function EditJumpsDialog({ initial, onSave, onCancel }: { initial: number; onSave: (jumps: number) => void; onCancel: () => void }) {
-  const [text, setText] = useState(String(initial))
-  const jumps = Number(text)
-  const valid = text !== '' && Number.isInteger(jumps) && jumps > 0 && jumps <= 100_000
-
-  return (
-    <div className="dialog-backdrop" onClick={onCancel}>
-      <div className="dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <h2>Corregir saltos</h2>
-        <p>Si la cámara contó de más o de menos, pon los saltos reales.</p>
-        <input
-          className="number-input"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          autoFocus
-        />
-        <div className="dialog-actions">
-          <button className="btn btn-outline" onClick={onCancel}>
-            Cancelar
-          </button>
-          <button className="btn btn-primary" disabled={!valid} onClick={() => onSave(jumps)}>
-            Guardar
-          </button>
-        </div>
-      </div>
-    </div>
   )
 }
